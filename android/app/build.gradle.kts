@@ -16,6 +16,55 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+// Validate release credentials only for release packaging tasks.
+// Debug builds remain available without release signing credentials.
+val validateReleaseSigning = tasks.register("validateReleaseSigning") {
+    doLast {
+        if (!keystorePropertiesFile.isFile) {
+            throw GradleException(
+                "Release signing is unavailable: android/key.properties is missing."
+            )
+        }
+
+        val requiredProperties = listOf(
+            "storeFile",
+            "keyAlias",
+            "storePassword",
+            "keyPassword"
+        )
+        val missingProperties = requiredProperties.filter {
+            keystoreProperties.getProperty(it).isNullOrBlank()
+        }
+
+        if (missingProperties.isNotEmpty()) {
+            throw GradleException(
+                "Release signing configuration is incomplete. Missing: " +
+                    missingProperties.joinToString(", ")
+            )
+        }
+
+        val configuredKeystore =
+            project.file(keystoreProperties.getProperty("storeFile"))
+
+        if (!configuredKeystore.isFile) {
+            throw GradleException(
+                "Release keystore does not exist: ${configuredKeystore.absolutePath}"
+            )
+        }
+
+        logger.lifecycle("Release signing configuration validated.")
+    }
+}
+
+tasks.configureEach {
+    if (
+        (name.startsWith("package") || name.startsWith("bundle")) &&
+        name.endsWith("Release")
+    ) {
+        dependsOn(validateReleaseSigning)
+    }
+}
+
 android {
     namespace = "com.example.my_sadhna"
     compileSdk = flutter.compileSdkVersion
@@ -48,11 +97,7 @@ android {
 
     buildTypes {
         release {
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             isShrinkResources = false
         }

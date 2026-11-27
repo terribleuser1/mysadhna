@@ -32,6 +32,16 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="mysadhna" android:host="login-callback" />
             </intent-filter>
+            <!-- Verified HTTPS App Link for the universal /open URL -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="mysadhna.vercel.app"
+                    android:path="/open" />
+            </intent-filter>
         </activity>
 
         <meta-data

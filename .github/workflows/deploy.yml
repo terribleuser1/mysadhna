@@ -5,6 +5,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
@@ -22,24 +25,89 @@ jobs:
         run: flutter pub get
 
       - name: Build Web Production
-        # --pwa-strategy none prevents aggressive background caching of large assets
-        run: flutter build web --release --pwa-strategy=none
-
-      - name: Copy APK to Build Directory
-        # Copy the APK into build/web AFTER the web build so the service worker ignores it
+        # Set FIREBASE_VAPID_KEY under GitHub Settings > Secrets and variables > Actions > Variables.
+        env:
+          FIREBASE_VAPID_KEY: ${{ vars.FIREBASE_VAPID_KEY }}
         run: |
-          if [ -f web/MySadhna.apk ]; then
-            cp web/MySadhna.apk build/web/MySadhna.apk
+          if [ -z "$FIREBASE_VAPID_KEY" ]; then
+            echo "::error::Missing GitHub Actions variable FIREBASE_VAPID_KEY."
+            exit 1
+          fi
+          if [[ ! "$FIREBASE_VAPID_KEY" =~ ^[A-Za-z0-9_-]{80,100}$ ]]; then
+            echo "::error::FIREBASE_VAPID_KEY must be the Firebase Web Push public key, not a placeholder."
+            exit 1
+          fi
+          flutter build web --release \
+            --dart-define="FIREBASE_VAPID_KEY=$FIREBASE_VAPID_KEY"
+
+      - name: Prepare web deployment bundle
+        run: |
+          set -euo pipefail
+          cp vercel.json build/web/vercel.json
+          rm -f build/web/MySadhna.apk build/web/app-release.apk
+          mkdir -p build/web/downloads
+          if [ -f web/downloads/my_sadhna.apk ]; then
+            cp web/downloads/my_sadhna.apk build/web/downloads/my_sadhna.apk
+          else
+            echo "::error::Missing web/downloads/my_sadhna.apk. Add the current signed APK before deploying."
+            exit 1
           fi
 
-      - name: Deploy to Vercel
+          for required in \
+            build/web/index.html \
+            build/web/vercel.json \
+            build/web/firebase-messaging-sw.js \
+            build/web/.well-known/assetlinks.json \
+            build/web/downloads/my_sadhna.apk; do
+            if [ ! -f "$required" ]; then
+              echo "::error::Missing required web artifact: $required"
+              exit 1
+            fi
+          done
+
+      - name: Verify Vercel project identity and deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          CLEAN_TOKEN=$(echo "${{ secrets.VERCEL_TOKEN }}" | tr -d ' "\r\n')
-          CLEAN_ORG=$(echo "${{ secrets.VERCEL_ORG_ID }}" | tr -d ' "\r\n')
-          CLEAN_PRJ=$(echo "${{ secrets.VERCEL_PROJECT_ID }}" | tr -d ' "\r\n')
+          set -euo pipefail
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::error::Missing one or more Vercel deployment secrets."
+            exit 1
+          fi
+          if [[ ! "$VERCEL_ORG_ID" =~ ^[A-Za-z0-9_-]+$ || ! "$VERCEL_PROJECT_ID" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::Vercel organization and project IDs contain invalid characters."
+            exit 1
+          fi
+
+          node -e '
+            const token = process.env.VERCEL_TOKEN;
+            const orgId = process.env.VERCEL_ORG_ID;
+            const projectId = process.env.VERCEL_PROJECT_ID;
+            const query = orgId.startsWith("team_") ? `?teamId=${encodeURIComponent(orgId)}` : "";
+            const url = `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}${query}`;
+            fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+              .then(async (res) => {
+                if (!res.ok) {
+                  throw new Error(`Vercel project lookup failed with HTTP ${res.status}`);
+                }
+                return res.json();
+              })
+              .then((project) => {
+                if (project?.name !== "my-sadhna") {
+                  throw new Error(`Refusing deploy: expected Vercel project "my-sadhna", got "${project?.name ?? "unknown"}".`);
+                }
+                console.log("Verified Vercel project identity: my-sadhna");
+              })
+              .catch((err) => {
+                console.error(err.message);
+                process.exit(1);
+              });
+          '
 
           mkdir -p build/web/.vercel
-          echo "{\"orgId\":\"$CLEAN_ORG\",\"projectId\":\"$CLEAN_PRJ\"}" > build/web/.vercel/project.json
+          printf '{"orgId":"%s","projectId":"%s"}\n' "$VERCEL_ORG_ID" "$VERCEL_PROJECT_ID" > build/web/.vercel/project.json
 
           cd build/web
-          npx --yes vercel@latest deploy --prod --token="$CLEAN_TOKEN" --yes
+          npx --yes vercel@65.8.0 deploy --prod --token="$VERCEL_TOKEN" --yes

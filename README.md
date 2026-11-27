@@ -46,7 +46,7 @@
 - **Frontend**: Flutter (Dart)
 - **Backend / Database**: Supabase (PostgreSQL, Auth, Storage)
 - **State & Local Storage**: `shared_preferences`, `connectivity_plus`
-- **Typography & UI**: `google_fonts` (Cinzel, Outfit), `flutter_animate`
+- **Typography & UI**: Flutter Material 3 with the app's shared visual theme
 - **PDF Generation**: `pdf`, `printing`
 - **Hosting**: Vercel (Web Application & APK distribution)
 
@@ -76,7 +76,7 @@ Set up your Supabase project credentials in `lib/main.dart`:
 
     await Supabase.initialize(
       url: 'YOUR_SUPABASE_PROJECT_URL',
-      anonKey: 'YOUR_SUPABASE_ANON_KEY',
+      publishableKey: 'YOUR_SUPABASE_PUBLISHABLE_KEY',
     );
 
 Ensure your Supabase project has the required tables:
@@ -128,8 +128,4 @@ Ensure your Supabase project has the required tables:
 
 ## 📄 License
 
-<<<<<<< HEAD
 This project is open-source and available under the [MIT License](LICENSE).
-=======
-This project is open-source and available under the [MIT License](LICENSE).
->>>>>>> d0cdf53 (docs: update comprehensive README)

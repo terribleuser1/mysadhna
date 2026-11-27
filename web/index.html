@@ -5,17 +5,18 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- Primary Meta Tags -->
   <title>My Sadhna - Daily Vaishnava Sadhana & Sukriti Tracker</title>
   <meta name="title" content="My Sadhna - Daily Vaishnava Sadhana & Sukriti Tracker">
   <meta name="description" content="Daily Vaishnava Sadhana and Sukriti Points tracking app for devotees and counselor circles.">
   <meta name="theme-color" content="#FAF9F6">
+  <link rel="canonical" href="https://mysadhna.vercel.app/">
 
   <!-- Open Graph / WhatsApp / Facebook Preview -->
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://my-sadhna.vercel.app/">
+  <meta property="og:url" content="https://mysadhna.vercel.app/">
   <meta property="og:title" content="My Sadhna - Daily Vaishnava Sadhana & Sukriti Tracker">
   <meta property="og:description" content="Offer your daily sadhana, track japa rounds, reading, hearing, and view counselor circle standings.">
   <meta property="og:image" content="icons/Icon-512.png">
@@ -81,6 +82,210 @@
       }
     });
   </script>
+
+  <!-- MY_SADHNA_INSTALL_ASSISTANT_V1 -->
+  <style>
+    #mysadhna-install-assistant {
+      position: fixed;
+      z-index: 10000;
+      left: auto;
+      right: max(20px, env(safe-area-inset-right));
+      bottom: max(20px, env(safe-area-inset-bottom));
+      width: min(420px, calc(100vw - 40px));
+      max-width: 420px;
+      box-sizing: border-box;
+      margin: 0;
+      padding: 16px 18px;
+      border: 1px solid #E8D8BD;
+      border-radius: 18px;
+      background: #FFFBF3;
+      color: #29364A;
+      box-shadow: 0 8px 32px rgba(41, 54, 74, .18);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #mysadhna-install-assistant p {
+      margin: 6px 0 12px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    #mysadhna-install-assistant .install-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      align-items: center;
+    }
+    #mysadhna-install-assistant button {
+      min-height: 40px;
+      padding: 9px 16px;
+      border: 0;
+      border-radius: 24px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #mysadhna-install-assistant .install-primary {
+      background: #D97706;
+      color: white;
+    }
+    #mysadhna-install-assistant .install-dismiss {
+      background: transparent;
+      color: #526071;
+    }
+
+    @media (max-width: 600px) {
+      #mysadhna-install-assistant {
+        left: max(16px, env(safe-area-inset-left));
+        right: max(16px, env(safe-area-inset-right));
+        bottom: max(16px, env(safe-area-inset-bottom));
+        width: auto;
+        max-width: none;
+      }
+    }
+  </style>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const path = window.location.pathname.replace(/\/+$/, "") || "/";
+      if (path !== "/open" && path !== "/download") return;
+
+      const standaloneQuery = window.matchMedia
+        ? window.matchMedia("(display-mode: standalone)")
+        : { matches: false };
+      const fullscreenQuery = window.matchMedia
+        ? window.matchMedia("(display-mode: fullscreen)")
+        : { matches: false };
+
+      const installed =
+        window.navigator.standalone === true ||
+        standaloneQuery.matches ||
+        fullscreenQuery.matches;
+
+      if (installed) return;
+
+      const ua = navigator.userAgent || "";
+      const isIOS =
+        /iPad|iPhone|iPod/i.test(ua) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(ua);
+
+      // Android uses the existing APK action and verified native App Link.
+      if (isAndroid) return;
+
+      const storageKey = "mysadhna_install_dismissed_v1";
+      const dismissalPeriod = 30 * 24 * 60 * 60 * 1000;
+
+      try {
+        const dismissedAt = Number(localStorage.getItem(storageKey) || 0);
+        if (dismissedAt && Date.now() - dismissedAt < dismissalPeriod) return;
+      } catch (_) {}
+
+      let deferredPrompt = null;
+      let firstFrameReady = false;
+      let banner = null;
+
+      function dismiss() {
+        try {
+          localStorage.setItem(storageKey, String(Date.now()));
+        } catch (_) {}
+        if (banner) banner.remove();
+        banner = null;
+      }
+
+      function removeBanner() {
+        if (banner) banner.remove();
+        banner = null;
+      }
+
+      function render() {
+        if (!firstFrameReady || !document.body) return;
+
+        if (!banner) {
+          banner = document.createElement("section");
+          banner.id = "mysadhna-install-assistant";
+          banner.setAttribute("role", "region");
+          banner.setAttribute("aria-label", "Install My Sadhna");
+          document.body.appendChild(banner);
+        }
+
+        // Rebuild the content so a late browser install event updates the
+        // existing banner instead of leaving stale generic instructions.
+        banner.replaceChildren();
+
+        const heading = document.createElement("strong");
+        heading.textContent = isIOS
+          ? "Add My Sadhna to your Home Screen"
+          : "Install My Sadhna";
+
+        const message = document.createElement("p");
+        if (isIOS) {
+          message.textContent =
+            /CriOS|FxiOS|EdgiOS/i.test(ua)
+              ? "For installation, open this page in Safari, tap Share, then choose “Add to Home Screen”."
+              : "In Safari, tap Share, then choose “Add to Home Screen” to install My Sadhna.";
+        } else if (deferredPrompt) {
+          message.textContent =
+            "Install My Sadhna for a convenient app-like experience.";
+        } else {
+          message.textContent =
+            "Open your browser menu and look for “Install My Sadhna” or “Install app”. The wording varies by browser.";
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "install-actions";
+
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "install-dismiss";
+        close.textContent = "Not now";
+        close.addEventListener("click", dismiss);
+        actions.appendChild(close);
+
+        if (!isIOS && deferredPrompt) {
+          const install = document.createElement("button");
+          install.type = "button";
+          install.className = "install-primary";
+          install.textContent = "Install app";
+          install.addEventListener("click", async () => {
+            const promptEvent = deferredPrompt;
+            if (!promptEvent) return;
+
+            deferredPrompt = null;
+            try {
+              await promptEvent.prompt();
+              const choice = await promptEvent.userChoice;
+              if (choice && choice.outcome === "accepted") {
+                removeBanner();
+              } else {
+                render();
+              }
+            } catch (error) {
+              console.warn("My Sadhna install prompt failed:", error);
+              render();
+            }
+          });
+          actions.appendChild(install);
+        }
+
+        banner.append(heading, message, actions);
+      }
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredPrompt = event;
+        render();
+      });
+
+      window.addEventListener("appinstalled", removeBanner);
+
+      window.addEventListener("flutter-first-frame", () => {
+        firstFrameReady = true;
+        render();
+      }, { once: true });
+    })();
+  </script>
+  <!-- END MY_SADHNA_INSTALL_ASSISTANT_V1 -->
 
   <script src="flutter_bootstrap.js" async></script>
 </body>

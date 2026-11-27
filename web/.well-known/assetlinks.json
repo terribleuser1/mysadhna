@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.example.my_sadhna",
+      "sha256_cert_fingerprints": [
+        "20:E9:89:20:C7:E3:93:A3:A0:9D:50:38:30:E3:B5:83:E8:AF:10:B0:70:C9:56:A2:A3:03:AB:FA:8F:64:A3:90"
+      ]
+    }
+  }
+]

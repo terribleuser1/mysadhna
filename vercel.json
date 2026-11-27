@@ -1,12 +1,19 @@
 {
   "cleanUrls": true,
+  "git": {
+    "deploymentEnabled": false
+  },
   "rewrites": [
+    {
+      "source": "/.well-known/:match*",
+      "destination": "/.well-known/:match*"
+    },
     {
       "source": "/downloads/:match*",
       "destination": "/downloads/:match*"
     },
     {
-      "source": "/((?!downloads/).*)",
+      "source": "/((?!downloads/|\\.well-known/).*)",
       "destination": "/index.html"
     }
   ],
@@ -14,9 +21,18 @@
     {
       "source": "/downloads/(.*)",
       "headers": [
-        { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
-        { "key": "Content-Disposition", "value": "attachment; filename=\"my_sadhna.apk\"" },
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"my_sadhna.apk\""
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
       ]
     }
   ]
