@@ -55,6 +55,7 @@ jobs:
 
           for required in \
             build/web/index.html \
+            build/web/get/index.html \
             build/web/vercel.json \
             build/web/firebase-messaging-sw.js \
             build/web/.well-known/assetlinks.json \

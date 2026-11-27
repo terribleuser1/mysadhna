@@ -13,7 +13,15 @@
       "destination": "/downloads/:match*"
     },
     {
-      "source": "/((?!downloads/|\\.well-known/).*)",
+      "source": "/get",
+      "destination": "/get/index.html"
+    },
+    {
+      "source": "/get/",
+      "destination": "/get/index.html"
+    },
+    {
+      "source": "/((?!downloads/|\\.well-known/|get(?:/|$)).*)",
       "destination": "/index.html"
     }
   ],
