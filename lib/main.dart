@@ -4708,7 +4708,7 @@ class _OnboardingDetailsScreenState extends State<OnboardingDetailsScreen> {
                           client: supabase,
                           initialUnitId: _initialGeographyUnitId,
                           title: 'Select your official address area',
-                          helperText: 'Choose your state, district, and officially recorded residential area. Do not choose a nearby substitute. If your area is missing, contact an administrator.',
+                          helperText: 'Select your official State, District, Sub-district (Tehsil), and Village/Town below, then enter your local colony, mohalla, or area (e.g. Bajaria, Mantown, Thingla, Balmandir, Rajnagar, Keshav Nagar) in the colony field.',
                           onChanged: (id) => setState(() {
                             _selectedGeographyUnitId = id;
                           }),
@@ -13639,7 +13639,7 @@ class _ProfileEditDialogState extends State<ProfileEditDialog> {
                         client: supabase,
                         initialUnitId: _initialGeographyUnitId,
                         title: 'Official address area',
-                        helperText: 'Choose your state, district, and officially recorded residential area. Do not choose a nearby substitute. If your area is missing, contact an administrator.',
+                        helperText: 'Select your official State, District, Sub-district (Tehsil), and Village/Town below, then enter your local colony, mohalla, or area (e.g. Bajaria, Mantown, Thingla, Balmandir, Rajnagar, Keshav Nagar) in the colony field.',
                         onChanged: (id) =>
                             setState(() => _selectedGeographyUnitId = id),
                         onSelectionChanged: (selection) => setState(() {
