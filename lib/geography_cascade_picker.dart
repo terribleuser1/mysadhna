@@ -448,11 +448,11 @@ class _GeographyCascadePickerState extends State<GeographyCascadePicker> {
   String _levelLabel(String parentType) {
     switch (parentType) {
       case 'district':
-        return 'Sub-district';
+        return 'Sub-district (Tehsil)';
       case 'tehsil':
-        return 'Settlement';
+        return 'Village / Town';
       default:
-        return 'Area under';
+        return 'Place / Sub-area';
     }
   }
 
@@ -822,7 +822,6 @@ class _GeographyCascadePickerState extends State<GeographyCascadePicker> {
     required String? selectedKey,
   }) async {
     final controller = TextEditingController();
-    final searchFirst = options.length > 40;
     final result = await showDialog<String>(
       context: context,
       builder: (dialogContext) {
@@ -830,32 +829,41 @@ class _GeographyCascadePickerState extends State<GeographyCascadePicker> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             final query = search.trim().toLowerCase();
-            final filtered = options
-                .where((option) {
-                  if (query.isEmpty) return !searchFirst;
-                  final english = option.name.toLowerCase().contains(query);
-                  final local =
-                      option.localName?.toLowerCase().contains(query) ?? false;
-                  return english || local;
-                })
-                .take(80)
-                .toList();
-            final needsMoreSearch = searchFirst && query.length < 2;
+            final filtered = options.where((option) {
+              if (query.isEmpty) return true;
+              final english = option.name.toLowerCase().contains(query);
+              final raw = option.rawName.toLowerCase().contains(query);
+              final local =
+                  option.localName?.toLowerCase().contains(query) ?? false;
+              final type = geographyUnitTypeLabel(option.unitType)
+                  .toLowerCase()
+                  .contains(query);
+              return english || raw || local || type;
+            }).toList();
             return AlertDialog(
-              title: Text(label),
+              title: Text('Select $label'),
               content: SizedBox(
                 width: double.maxFinite,
-                height: MediaQuery.of(context).size.height * 0.62,
+                height: MediaQuery.of(context).size.height * 0.65,
                 child: Column(
                   children: [
                     TextField(
                       controller: controller,
                       autofocus: false,
                       textInputAction: TextInputAction.search,
-                      decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search),
-                        hintText: 'Search by place name',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: search.isEmpty
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  controller.clear();
+                                  setDialogState(() => search = '');
+                                },
+                              ),
+                        hintText: 'Search place name or Hindi name',
+                        border: const OutlineInputBorder(),
                       ),
                       onChanged: (value) =>
                           setDialogState(() => search = value),
@@ -864,19 +872,15 @@ class _GeographyCascadePickerState extends State<GeographyCascadePicker> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        '${options.length} official places at this level',
+                        query.isEmpty
+                            ? 'Showing all ${filtered.length} places at this level'
+                            : 'Showing ${filtered.length} of ${options.length} places',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Expanded(
-                      child: needsMoreSearch
-                          ? const Center(
-                              child: Text(
-                                'Type at least 2 letters to search this long list.',
-                              ),
-                            )
-                          : filtered.isEmpty
+                      child: filtered.isEmpty
                           ? const Center(
                               child: Text('No matching place names.'),
                             )
@@ -887,15 +891,19 @@ class _GeographyCascadePickerState extends State<GeographyCascadePicker> {
                               itemBuilder: (context, index) {
                                 final option = filtered[index];
                                 final selected = option.key == selectedKey;
+                                final hasLocal =
+                                    option.localName != null &&
+                                    option.localName!.trim().isNotEmpty &&
+                                    option.localName!.trim() !=
+                                        option.rawName.trim();
+                                final subtitleParts = <String>[
+                                  geographyUnitTypeLabel(option.unitType),
+                                  if (hasLocal) option.localName!.trim(),
+                                ];
                                 return ListTile(
                                   dense: true,
                                   title: Text(option.name),
-                                  subtitle:
-                                      option.localName == null ||
-                                          option.localName!.isEmpty ||
-                                          option.localName == option.rawName
-                                      ? null
-                                      : Text(option.localName!),
+                                  subtitle: Text(subtitleParts.join(' · ')),
                                   trailing: selected
                                       ? const Icon(
                                           Icons.check_circle,
@@ -909,16 +917,6 @@ class _GeographyCascadePickerState extends State<GeographyCascadePicker> {
                               },
                             ),
                     ),
-                    if (!needsMoreSearch &&
-                        filtered.length == 80 &&
-                        options.length > 80)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Showing 80 matches. Type more letters to narrow the results.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ),
                   ],
                 ),
               ),
